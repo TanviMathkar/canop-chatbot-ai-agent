@@ -241,3 +241,16 @@ function clean(){
 var tries=0;var iv=setInterval(function(){tries++;clean();if(tries>80)clearInterval(iv);},250);
 })();
 </script>
+
+<script>
+/* Branding: Canop AI Agent only in visible UI. */
+(function(){
+function clean(){
+ document.title='Canop Chatbot AI Agent';
+ try{var walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);var nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
+ nodes.forEach(function(n){if(n.nodeValue&&/ChatGPT|OpenAI/.test(n.nodeValue))n.nodeValue=n.nodeValue.replace(/ChatGPT/g,'Canop AI Agent').replace(/OpenAI API key/g,'AI API key').replace(/OpenAI key/g,'AI API key').replace(/OpenAI/g,'AI').replace(/full Canop AI Agent replies/g,'full AI replies').replace(/chat like Canop AI Agent/g,'chat with Canop AI Agent');});}catch(e){}
+ document.querySelectorAll('option').forEach(function(o){if(/OpenAI|ChatGPT/.test(o.textContent))o.textContent=o.textContent.replace(/OpenAI \/ ChatGPT \(your API key\)/,'AI API key (optional)').replace(/ChatGPT/g,'Canop AI Agent').replace(/OpenAI/g,'AI');});
+}
+clean();setInterval(clean,1200);
+})();
+</script>
