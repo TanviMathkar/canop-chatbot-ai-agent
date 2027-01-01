@@ -1,256 +1,69 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Canop Chatbot AI Agent</title><style>*{box-sizing:border-box}body{margin:0;font-family:'Trebuchet MS',Verdana,sans-serif;background:radial-gradient(600px 500px at 0 0,#c084fc,transparent),radial-gradient(700px 500px at 100% 100%,#f0abfc,transparent),linear-gradient(150deg,#3b0764,#6d28d9 55%,#a21caf);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:18px}.phone{width:min(920px,100%);height:min(92vh,900px);background:#faf5ff;border-radius:52px 52px 52px 12px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 34px 90px rgba(0,0,0,.45)}body.dark .phone{background:#1e1033;color:#f5efff}.head{background:linear-gradient(90deg,#7e22ce,#c026d3);color:#fff;padding:16px 22px;display:flex;align-items:center;gap:14px}.avatar{width:58px;height:58px;border-radius:50%;background:#fff;display:flex;align-items:center;justify-content:center;font-size:32px;border:4px solid #f0abfc}.head h1{font-size:22px;margin:0}.online{color:#bbf7d0;font-size:13px}.head button{margin-left:auto}.tools{padding:10px 16px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;border-bottom:2px dashed #d8b4fe}button{border:0;border-radius:99px;padding:9px 15px;background:#ede9fe;color:#581c87;font-weight:700;cursor:pointer}button.primary{background:linear-gradient(90deg,#7e22ce,#db2777);color:#fff}#chat{flex:1;overflow:auto;padding:22px;display:flex;flex-direction:column;gap:12px;background:radial-gradient(circle at 15% 20%,#f3e8ff 0 70px,transparent 71px),radial-gradient(circle at 88% 70%,#fae8ff 0 90px,transparent 91px)}body.dark #chat{background:#241243}.msg{max-width:78%;padding:13px 17px;line-height:1.5;white-space:pre-wrap;box-shadow:0 6px 16px rgba(88,28,135,.14)}.bot{align-self:flex-start;background:#fff;color:#3b0764;border-radius:28px 28px 28px 6px}.user{align-self:flex-end;background:linear-gradient(120deg,#7e22ce,#db2777);color:#fff;border-radius:28px 28px 6px 28px}.sent{font-size:12px;opacity:.85;margin-top:6px}#chips{padding:8px 16px;display:flex;gap:8px;overflow:auto}.composer{display:flex;gap:10px;padding:14px 16px;background:#fff}body.dark .composer{background:#2a1650}#input{flex:1;padding:15px 20px;border:2px solid #d8b4fe;border-radius:99px;font:inherit}#mic{width:52px;height:52px;border-radius:50%;font-size:22px}#mic.listening{background:#dc2626;color:#fff;animation:pulse 1s infinite}@keyframes pulse{50%{transform:scale(1.12)}}#send{width:52px;height:52px;border-radius:50%;font-size:20px}.side{padding:0 16px 10px;font-size:14px}.meter{height:10px;border-radius:99px;background:linear-gradient(90deg,#dc2626,#facc15,#22c55e);position:relative;margin:6px 0}.meter i{position:absolute;top:-3px;width:6px;height:16px;background:#581c87;border-radius:3px}ul{margin:4px 0;padding-left:18px}@media(max-width:640px){body{padding:0}.phone{height:100vh;border-radius:0}.msg{max-width:90%}}</style><meta name="viewport" content="width=device-width,initial-scale=1"><style>/*Canops responsive*/ *{box-sizing:border-box}html,body{max-width:100%;overflow-x:hidden}img,video,canvas,svg{max-width:100%;height:auto}table{display:block;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}input,select,textarea,button{max-width:100%}button{white-space:normal;min-height:40px}pre{overflow-x:auto;max-width:100%}@media(max-width:768px){h1{font-size:clamp(24px,8vw,38px)!important;line-height:1.15}h2{font-size:clamp(20px,6vw,30px)!important}.grid,.cols,.layout,.cards,.row{grid-template-columns:1fr!important}aside{position:static!important;height:auto!important;width:auto!important}nav,.tabs{display:flex;flex-wrap:wrap;gap:6px}main,section,article,.card{max-width:100%!important}input,select,textarea{font-size:16px}}</style></head><body><div class="phone"><div class="head"><div class="avatar">🤖</div><div><h1>Canop AI Agent</h1><div class="online">● online · voice + sentiment + world knowledge</div></div><button id="theme">🌙</button></div><div class="tools"><label><input type="checkbox" id="speak"> 🔊 Voice replies</label><button id="export">Export chat</button><label><button onclick="document.getElementById('import').click()">Import</button><input id="import" type="file" accept=".json" hidden></label><button id="clear">Clear</button><span id="voiceStatus"></span></div><div id="chat"></div><div class="side"><div id="sentLabel">Sentiment: send a message 😊</div><div class="meter"><i id="sentNeedle" style="left:50%"></i></div><b>Tasks:</b><ul id="tasks"></ul></div><div id="chips"></div><div class="composer"><button id="mic" title="Voice input">🎤</button><input id="input" placeholder="Message Canop… ask anything"><button id="send" class="primary">➤</button></div></div><script>const $=id=>document.getElementById(id);let history=JSON.parse(localStorage.getItem('canopChat')||'[]'),tasks=JSON.parse(localStorage.getItem('canopTasks')||'[]'),sentiments=[];const pos=['love','great','good','happy','excellent','amazing','awesome','thanks','thank','best','wonderful','fantastic','glad','nice','brilliant','perfect','enjoy'],neg=['hate','bad','sad','terrible','awful','angry','worst','fail','failed','error','problem','boring','stupid'];function sentiment(t){let w=t.toLowerCase().match(/[a-z']+/g)||[],s=0;w.forEach(x=>{if(pos.includes(x))s++;if(neg.includes(x))s--});let score=Math.max(-1,Math.min(1,s/3));return{score,label:score>.15?'Positive':score<-.15?'Negative':'Neutral',emoji:score>.15?'😊':score<-.15?'😟':'😐'}}function renderMsg(role,text,sent){let d=document.createElement('div');d.className='msg '+(role==='user'?'user':'bot');d.textContent=text;if(sent){let s=document.createElement('div');s.className='sent';s.textContent=`${sent.emoji} ${sent.label} (${sent.score.toFixed(2)})`;d.appendChild(s)}$('chat').appendChild(d);$('chat').scrollTop=1e9}function add(role,text,sent){history.push({role,text,sent,time:Date.now()});localStorage.setItem('canopChat',JSON.stringify(history));renderMsg(role,text,sent)}function renderTasks(){$('tasks').innerHTML=tasks.map((t,i)=>`<li>${t.done?'✅':'⬜'} ${i+1}. ${t.text}</li>`).join('')||'<li>No tasks yet — say “add task deploy app”</li>';localStorage.setItem('canopTasks',JSON.stringify(tasks))}function renderSent(){if(!sentiments.length)return;let avg=sentiments.reduce((a,b)=>a+b.score,0)/sentiments.length;$('sentNeedle').style.left=((avg+1)/2*100)+'%';$('sentLabel').textContent='Average sentiment: '+avg.toFixed(2)+' '+(avg>.15?'😊 Positive':avg<-.15?'😟 Negative':'😐 Neutral')}const kb={'capital of france':'The capital of France is Paris.','capital of india':'The capital of India is New Delhi.','who is tanvi':'Tanvi Mathkar is a DevOps & Cloud Engineer from Mumbai, Google Cloud Certified Associate Cloud Engineer.'};async function wiki(q){let term=q.replace(/^(who is|what is|tell me about|search for)\s+/i,'').replace(/\?$/,'').trim();let r=await fetch('https://en.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(term));if(!r.ok)throw 0;let j=await r.json();return j.extract+' (Source: Wikipedia)'}async function weather(city){let g=await(await fetch('https://geocoding-api.open-meteo.com/v1/search?name='+encodeURIComponent(city)+'&count=1')).json();if(!g.results)throw 0;let p=g.results[0],w=await(await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${p.latitude}&longitude=${p.longitude}&current_weather=true`)).json();return `Weather in ${p.name}: ${w.current_weather.temperature}°C, wind ${w.current_weather.windspeed} km/h (Open-Meteo).`}async function reply(q){let t=q.toLowerCase().trim();if(/^(hi|hello|hey)\b/.test(t))return'Hello! I am Canop, your browser AI agent. Ask me a world question, give me a task, or tap the microphone.';if(t.includes('your name'))return'I am Canop Chatbot AI Agent, built by Tanvi Mathkar.';if(t.includes('date')||t.includes('time')||t.includes('today'))return'Current date/time: '+new Date().toLocaleString();if(t.includes('joke'))return['Why do programmers prefer dark mode? Because light attracts bugs.','Why did the cloud go to school? To improve its data class.'][Math.floor(Math.random()*2)];if(t.includes('quote'))return'“The best way to predict the future is to invent it.” — Alan Kay';let calc=t.match(/(\d+(?:\.\d+)?)\s*%\s*of\s*(\d+(?:\.\d+)?)/);if(calc)return`${calc[1]}% of ${calc[2]} = ${(+calc[1]/100*+calc[2])}`;let expr=t.replace(/calculate|what is|=/g,'').trim();if(/^[\d\s+\-*/().]+$/.test(expr)&&/[+\-*/]/.test(expr))try{return expr+' = '+Function('return '+expr)()}catch(e){}let conv=t.match(/(\d+(?:\.\d+)?)\s*(km|miles|kg|pounds|celsius|fahrenheit)\s+to\s+(km|miles|kg|pounds|celsius|fahrenheit)/);if(conv){let n=+conv[1],a=conv[2],b=conv[3],v=a==='km'&&b==='miles'?n*.621371:a==='miles'&&b==='km'?n*1.60934:a==='kg'&&b==='pounds'?n*2.20462:a==='pounds'&&b==='kg'?n*.453592:a==='celsius'&&b==='fahrenheit'?n*9/5+32:a==='fahrenheit'&&b==='celsius'?(n-32)*5/9:n;return`${n} ${a} = ${v.toFixed(2)} ${b}`}if(t.startsWith('add task')){let task=q.slice(8).trim();tasks.push({text:task,done:false});renderTasks();return'✅ Added task: '+task}if(t.includes('list tasks')||t==='tasks')return tasks.length?tasks.map((x,i)=>`${i+1}. ${x.done?'✅':'⬜'} ${x.text}`).join('\n'):'No tasks yet.';let comp=t.match(/complete task\s*(\d+)/);if(comp&&tasks[+comp[1]-1]){tasks[+comp[1]-1].done=true;renderTasks();return'✅ Completed task '+comp[1]}let rem=t.match(/remind me to (.+) in (\d+)\s*(second|minute)/);if(rem){let ms=+rem[2]*(rem[3]==='minute'?60000:1000);setTimeout(()=>{add('bot','⏰ Reminder: '+rem[1]);speak('Reminder: '+rem[1])},ms);return'⏰ Reminder set.'}if(t.includes('open portfolio')){window.open('https://tanvimathkar.github.io/tanvi-mathkar-portfolio/','_blank');return'Opening Tanvi’s portfolio…'}if(t.includes('open github')){window.open('https://github.com/TanviMathkar','_blank');return'Opening GitHub…'}if(t.includes('open linkedin')){window.open('https://www.linkedin.com/in/tanvimathkar/','_blank');return'Opening LinkedIn…'}let we=t.match(/weather in ([a-z ]+)/);if(we){try{return await weather(we[1].trim())}catch(e){return'I could not fetch weather for that place right now.'}}for(let k in kb)if(t.includes(k))return kb[k];try{return await wiki(q)}catch(e){return'I could not find that in my built-in knowledge or Wikipedia (internet needed for lookup). Try rephrasing, or ask: “Who is Marie Curie?”'}}function speak(text){if($('speak').checked&&'speechSynthesis'in window){speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(text.replace(/https?:\/\/\S+/g,'')))}}async function send(text){text=(text||$('input').value).trim();if(!text)return;$('input').value='';let s=sentiment(text);sentiments.push(s);renderSent();add('user',text,s);let ans=await reply(text);add('bot',ans);speak(ans)}$('send').onclick=()=>send();$('input').addEventListener('keydown',e=>{if(e.key==='Enter')send()});let chips=['Who is Marie Curie?','What is the capital of France?','I love this amazing chatbot!','calculate 15% of 240','convert 10 km to miles','add task deploy app','weather in Mumbai','tell me a joke'];$('chips').innerHTML=chips.map(c=>`<button>${c}</button>`).join('');document.querySelectorAll('#chips button').forEach(b=>b.onclick=()=>send(b.textContent));const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(SR){let rec=new SR();rec.lang='en-IN';rec.interimResults=true;rec.onstart=()=>{$('mic').classList.add('listening');$('voiceStatus').textContent='🎙 Listening…'};rec.onend=()=>{$('mic').classList.remove('listening');$('voiceStatus').textContent=''};rec.onresult=e=>{let text=[...e.results].map(r=>r[0].transcript).join('');$('input').value=text;if(e.results[e.results.length-1].isFinal)send(text)};$('mic').onclick=()=>rec.start()}else{$('mic').onclick=()=>$('voiceStatus').textContent='Voice input needs Chrome/Edge + mic permission.'}$('theme').onclick=()=>document.body.classList.toggle('dark');$('clear').onclick=()=>{history=[];sentiments=[];localStorage.removeItem('canopChat');$('chat').innerHTML='';renderSent()};$('export').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(history,null,2)],{type:'application/json'}));a.download='canop-chat-history.json';a.click()};$('import').onchange=async e=>{history=JSON.parse(await e.target.files[0].text());$('chat').innerHTML='';history.forEach(m=>renderMsg(m.role,m.text,m.sent))};history.forEach(m=>{renderMsg(m.role,m.text,m.sent);if(m.sent)sentiments.push(m.sent)});renderSent();renderTasks();if(!history.length)add('bot','Hello! I am Canop 🤖 Ask me about the world, talk with the microphone, or give me a task.');</script><script src="https://tanvimathkar.github.io/ai-finops-billing-dashboard/analytics.js" data-site="Canop Chatbot AI Agent" data-accent="#8b5cf6" defer></script></body></html>
-<script src="https://tanvimathkar.github.io/tanvi-mathkar-portfolio/canops-fix.js"></script><script>(function(){var s=document.querySelector('#canops-workspace .cx-sub');if(s)s.innerHTML='CANOPS = Cloud Analytics, Networking, Operations, Performance &amp; Spend. '+s.innerHTML;document.querySelectorAll('#danceBtn,.dance-btn,.dancer').forEach(function(x){x.style.display='none';});})();</script>
-
-<script>
-/* Canop Chatbot AI Settings: user-entered OpenAI key stored only in this browser, model selector, streaming, fallback, voice, sentiment. */
-(function(){
-'use strict';
-function $(id){return document.getElementById(id);}
-function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
-function history(){try{return JSON.parse(localStorage.getItem('cx-ai-history')||'[]');}catch(e){return[];}}
-function saveHistory(h){localStorage.setItem('cx-ai-history',JSON.stringify(h.slice(-30)));}
-function sentiment(text){
- var pos=['good','great','happy','love','thanks','thank','excellent','awesome','best','helpful'];
- var neg=['bad','sad','angry','hate','terrible','worst','problem','error','fail','broken'];
- var t=text.toLowerCase(),score=0;
- pos.forEach(function(w){if(t.indexOf(w)>-1)score++;});neg.forEach(function(w){if(t.indexOf(w)>-1)score--;});
- var label=score>0?'Positive 😊':score<0?'Negative 😟':'Neutral 😐';
- document.querySelectorAll('*').forEach(function(el){if(el.children.length===0&&/^Sentiment:/.test(el.textContent||''))el.textContent='Sentiment: '+label;});
- var s=$('cx-sentiment');if(s)s.textContent='Sentiment: '+label;
- return label;
-}
-function chatBox(){return $('cx-chat')||document.querySelector('[class*=chat],[id*=chat]');}
-function addMsg(who,text){
- var box=chatBox();if(!box)return null;
- var p=document.createElement('p');p.innerHTML='<b>'+esc(who)+':</b> <span></span>';p.querySelector('span').textContent=text;
- box.appendChild(p);box.scrollTop=box.scrollHeight;return p.querySelector('span');
-}
-function builtIn(msg){
- var m=msg.toLowerCase();
- if(/bill|cost|finops|spend/.test(m))return 'For billing, open Smart AI Canops Billing — add, import, filter and chart cost records there.';
- if(/ticket|support/.test(m))return 'You can create and update support tickets in Cloud Support Ticketing.';
- if(/convert|pdf|word|ocr/.test(m))return 'Use Canop Converter to turn PDFs and images into editable Word, with OCR in many languages.';
- if(/joke/.test(m))return 'Why did the cloud go to therapy? Too many unresolved instances.';
- if(/hello|hi\b|hey/.test(m))return 'Hello! Ask me anything. Add your OpenAI key in AI Settings for full ChatGPT replies, or I can answer with built-in help and Wikipedia.';
- if(/who are you|your name/.test(m))return 'I am Canop Assistant, your cloud and DevOps helper.';
- return null;
-}
-function wiki(msg){
- var q=msg.replace(/^(what is|who is|tell me about|explain)\s+/i,'').replace(/\?+$/,'').trim();
- if(!q||q.length>80)return Promise.resolve(null);
- return fetch('https://en.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(q.replace(/\s+/g,'_')))
-  .then(function(r){return r.ok?r.json():null;})
-  .then(function(j){return j&&j.extract?j.extract:null;})
-  .catch(function(){return null;});
-}
-function openAI(msg,outEl){
- var key=localStorage.getItem('cx-openai-key')||'';
- var model=localStorage.getItem('cx-openai-model')||'gpt-4o-mini';
- if(!key)return Promise.reject(new Error('NO_KEY'));
- var h=history();
- var messages=[{role:'system',content:'You are Canop Assistant, a helpful assistant for cloud, DevOps, FinOps and general questions. Be clear and concise.'}]
-  .concat(h.slice(-10)).concat([{role:'user',content:msg}]);
- return fetch('https://api.openai.com/v1/chat/completions',{
-  method:'POST',
-  headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},
-  body:JSON.stringify({model:model,messages:messages,stream:true})
- }).then(function(resp){
-  if(!resp.ok)return resp.text().then(function(t){throw new Error('OpenAI error '+resp.status+': '+t.slice(0,220));});
-  if(!resp.body||!resp.body.getReader)return resp.json().then(function(j){return j.choices[0].message.content;});
-  var reader=resp.body.getReader(),decoder=new TextDecoder(),buf='',full='';
-  function pump(){return reader.read().then(function(res){
-   if(res.done)return full;
-   buf+=decoder.decode(res.value,{stream:true});
-   var lines=buf.split('\n');buf=lines.pop();
-   lines.forEach(function(line){
-    line=line.trim();if(line.indexOf('data:')!==0)return;
-    var data=line.slice(5).trim();if(data==='[DONE]')return;
-    try{var j=JSON.parse(data);var delta=j.choices&&j.choices[0]&&j.choices[0].delta&&j.choices[0].delta.content;if(delta){full+=delta;if(outEl)outEl.textContent=full;}}catch(e){}
-   });
-   return pump();
-  });}
-  return pump();
- });
-}
-function reply(msg){
- sentiment(msg);
- addMsg('You',msg);
- var out=addMsg('Canop Assistant','Thinking…');
- var key=localStorage.getItem('cx-openai-key')||'';
- var work=key?openAI(msg,out):Promise.reject(new Error('NO_KEY'));
- return work.then(function(text){
-  if(out)out.textContent=text;
-  var h=history();h.push({role:'user',content:msg});h.push({role:'assistant',content:text});saveHistory(h);
-  return text;
- }).catch(function(err){
-  var local=builtIn(msg);
-  if(local){if(out)out.textContent=local+(key?'':' (Built-in answer — add an OpenAI key in AI Settings for ChatGPT.)');return local;}
-  return wiki(msg).then(function(w){
-   var text=w||(err&&err.message==='NO_KEY'
-    ?'I can answer cloud/billing/ticket/converter questions built-in, and some general questions via Wikipedia. For full ChatGPT answers, add your OpenAI API key in AI Settings above — it stays only in this browser.'
-    :'Sorry, I could not get a reply. '+((err&&err.message)||'')+' Check your API key/model in AI Settings, or remove the key to use built-in answers.');
-   if(out)out.textContent=text;
-   var h=history();h.push({role:'user',content:msg});h.push({role:'assistant',content:text});saveHistory(h);
-   return text;
-  });
- });
-}
-function init(){
- var chatIn=$('cx-chat-in');var ws=$('canops-workspace');
- if(!chatIn||!ws)return false;
- if($('cx-ai-settings'))return true;
- var card=document.createElement('div');card.className='cx-card';card.id='cx-ai-settings';
- card.innerHTML='<h3 style="margin:0 0 8px;color:#fff">AI Settings</h3>'
- +'<p class="cx-meta">Add your own OpenAI API key to chat like ChatGPT. Your key is stored only in this browser on this device — never sent anywhere except OpenAI when you chat.</p>'
- +'<label for="cx-openai-key">OpenAI API key</label><input class="cx-in" id="cx-openai-key" type="password" placeholder="sk-…" autocomplete="off">'
- +'<label for="cx-openai-model" style="margin-top:10px">Model</label><select class="cx-in" id="cx-openai-model">'
- +'<option value="gpt-4o-mini">gpt-4o-mini (recommended)</option><option value="gpt-4o">gpt-4o</option><option value="gpt-4.1-mini">gpt-4.1-mini</option><option value="gpt-4.1">gpt-4.1</option></select>'
- +'<div class="cx-row"><button type="button" class="cx-btn" id="cx-ai-save">Save AI settings</button>'
- +'<button type="button" class="cx-btn alt" id="cx-ai-clear-key">Remove key</button>'
- +'<button type="button" class="cx-btn alt" id="cx-ai-clear-history">Clear chat history</button></div>'
- +'<p class="cx-status" id="cx-ai-status" role="status"></p><p class="cx-meta" id="cx-sentiment">Sentiment: Neutral 😐</p>';
- var chatCard=chatIn.closest('.cx-card');
- if(chatCard&&chatCard.parentNode)chatCard.parentNode.insertBefore(card,chatCard);else ws.insertBefore(card,ws.firstChild.nextSibling);
- var savedKey=localStorage.getItem('cx-openai-key')||'';
- if(savedKey)$('cx-openai-key').value=savedKey;
- $('cx-openai-model').value=localStorage.getItem('cx-openai-model')||'gpt-4o-mini';
- $('cx-ai-status').textContent=savedKey?'ChatGPT is on ('+$('cx-openai-model').value+'). Ask anything below.':'No key saved — built-in + Wikipedia answers are on. Add a key for ChatGPT.';
- $('cx-ai-save').addEventListener('click',function(){
-  var k=$('cx-openai-key').value.trim();
-  if(k&&k.indexOf('sk-')!==0){$('cx-ai-status').textContent='That does not look like an OpenAI key (it should start with sk-). Check and save again.';return;}
-  if(k)localStorage.setItem('cx-openai-key',k);else localStorage.removeItem('cx-openai-key');
-  localStorage.setItem('cx-openai-model',$('cx-openai-model').value);
-  $('cx-ai-status').textContent=k?('Saved. ChatGPT is on ('+$('cx-openai-model').value+'). Ask anything below.'):'Key removed. Built-in + Wikipedia answers are on.';
- });
- $('cx-ai-clear-key').addEventListener('click',function(){localStorage.removeItem('cx-openai-key');$('cx-openai-key').value='';$('cx-ai-status').textContent='Key removed from this browser. Built-in + Wikipedia answers are on.';});
- $('cx-ai-clear-history').addEventListener('click',function(){localStorage.removeItem('cx-ai-history');var box=chatBox();if(box)box.innerHTML='';$('cx-ai-status').textContent='Chat history cleared.';});
- return true;
-}
-window.addEventListener('click',function(e){
- if(!e.target)return;
- var label=(e.target.textContent||'').trim();
- if(e.target.id==='cx-chat-send'||label==='Send'){
-  var inp=$('cx-chat-in')||document.querySelector('input[placeholder*="Ask"],input[placeholder*="Type your message"]');
-  if(!inp||!inp.value.trim())return;
-  e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
-  var msg=inp.value.trim();inp.value='';reply(msg);
- }
- if(label.indexOf('🎤')>-1||/voice|mic/i.test(e.target.getAttribute&&e.target.getAttribute('aria-label')||'')){
-  e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
-  var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-  if(!SR){addMsg('Canop Assistant','Voice input is not supported in this browser. Please type your message.');return;}
-  var rec=new SR();rec.lang='en-IN';rec.interimResults=false;
-  addMsg('Canop Assistant','Listening… speak now.');
-  rec.onresult=function(ev){var text=ev.results[0][0].transcript;var inp2=$('cx-chat-in');if(inp2)inp2.value=text;reply(text);};
-  rec.onerror=function(ev){addMsg('Canop Assistant','Voice input stopped ('+ev.error+'). Please type your message or allow microphone access.');};
-  rec.start();
- }
-},true);
-var tries=0;var iv=setInterval(function(){tries++;if(init()||tries>120)clearInterval(iv);},250);
-})();
-</script>
-
-<script>
-/* Free AI default provider (Pollinations, browser CORS) — AI Agent, not official ChatGPT. Optional OpenAI key remains. */
-(function(){
-'use strict';
-function provider(){return localStorage.getItem('cx-ai-provider')||'free';}
-if(!localStorage.getItem('cx-openai-key'))localStorage.setItem('cx-openai-key','free-ai');
-var origFetch=window.fetch.bind(window);
-window.fetch=function(url,opts){
- var u=String(url||'');
- if(u.indexOf('api.openai.com/v1/chat/completions')>-1&&provider()==='free'){
-  var prompt='Answer helpfully and concisely.';
-  try{var body=JSON.parse(opts.body);var msgs=body.messages||[];prompt=msgs.map(function(m){return m.role+': '+m.content;}).join('\n');}catch(e){}
-  return origFetch('https://text.pollinations.ai/'+encodeURIComponent(prompt)+'?model=openai',{method:'GET'})
-   .then(function(r){if(!r.ok)throw new Error('Free AI error '+r.status);return r.text();})
-   .then(function(text){
-    text=(text||'').trim();if(!text)throw new Error('Free AI returned an empty answer.');
-    var sse='data: '+JSON.stringify({choices:[{delta:{content:text}}]})+'\n\ndata: [DONE]\n\n';
-    return new Response(sse,{status:200,headers:{'Content-Type':'text/event-stream'}});
-   });
- }
- return origFetch(url,opts);
-};
-function init(){
- var card=document.getElementById('cx-ai-settings');if(!card)return false;
- if(document.getElementById('cx-ai-provider'))return true;
- var wrap=document.createElement('div');
- wrap.innerHTML='<label for="cx-ai-provider">AI provider</label><select class="cx-in" id="cx-ai-provider">'
- +'<option value="free">Free AI Agent (no key needed)</option><option value="openai">OpenAI / ChatGPT (your API key)</option></select>'
- +'<p class="cx-meta">Free AI Agent works without a key. It is not official ChatGPT. Choose OpenAI only if you have your own API key.</p>';
- card.insertBefore(wrap,card.children[2]||null);
- var sel=document.getElementById('cx-ai-provider');sel.value=provider();
- var keyIn=document.getElementById('cx-openai-key');
- function sync(){
-  localStorage.setItem('cx-ai-provider',sel.value);
-  var status=document.getElementById('cx-ai-status');
-  if(sel.value==='free'){
-   if(!localStorage.getItem('cx-openai-key')||localStorage.getItem('cx-openai-key')==='free-ai'){localStorage.setItem('cx-openai-key','free-ai');if(keyIn)keyIn.value='';}
-   if(status)status.textContent='Free AI Agent is on — ask anything below. No key needed.';
-  }else{
-   if(localStorage.getItem('cx-openai-key')==='free-ai'){localStorage.removeItem('cx-openai-key');if(keyIn)keyIn.value='';}
-   if(status)status.textContent='OpenAI selected — paste your API key and press Save AI settings.';
-  }
- }
- sel.addEventListener('change',sync);sync();
- return true;
-}
-var tries=0;var iv=setInterval(function(){tries++;if(init()||tries>120)clearInterval(iv);},250);
-})();
-</script>
-
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Canop AI Agent</title>
 <style>
-/* Clean ChatGPT-like chatbot UI */
-body{background:#f7f7f8!important;padding-bottom:96px}
-#canops-workspace{max-width:860px!important;background:#fff!important;color:#14213d!important;border:1px solid #e5e7eb!important;box-shadow:0 10px 36px rgba(0,0,0,.06)}
-#canops-workspace h2{color:#14213d!important;text-align:center}
-#canops-workspace .cx-sub{color:#64748b!important;text-align:center}
-#canops-workspace .cx-card{background:#fff!important;border:1px solid #e5e7eb!important;color:#14213d}
-#canops-workspace .cx-card b,#canops-workspace h3{color:#14213d!important}
-#canops-workspace label{color:#475569!important}
-#canops-workspace .cx-in{background:#fff!important;color:#14213d!important;border:1px solid #cbd5e1!important;border-radius:14px}
-#cx-chat{max-width:760px;margin:0 auto;min-height:220px;max-height:52vh;overflow:auto;padding:8px 2px}
-#cx-chat p{background:#f1f5f9;border-radius:16px;padding:12px 14px;margin:10px 0;line-height:1.6}
-#cx-ai-settings{max-width:760px;margin:12px auto}
-.cx-suggest{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:12px auto;max-width:760px}
-.cx-suggest button{border:1px solid #cbd5e1;background:#fff;border-radius:999px;padding:10px 14px;cursor:pointer;min-height:44px;font-size:14px}
-@media(max-width:640px){#canops-workspace{width:calc(100% - 16px)!important;padding:14px!important}#cx-chat{max-height:46vh}}
-</style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:#fff;color:#111827;overflow-x:hidden}
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 18px;background:rgba(255,255,255,.92);backdrop-filter:blur(8px);border-bottom:1px solid #eef2f7}
+.brand{display:flex;align-items:center;gap:10px;font-weight:900;font-size:20px}.logo{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,#4f46e5,#06b6d4);color:#fff;display:grid;place-items:center;font-size:20px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}.btn{border:1px solid #e5e7eb;background:#fff;border-radius:999px;padding:9px 14px;font-weight:700;cursor:pointer;font-size:14px}.btn:hover{background:#f8fafc}
+.main{max-width:820px;margin:0 auto;padding:28px 18px 150px}
+.welcome{text-align:center;padding:42px 0 26px}.welcome h1{font-size:clamp(34px,6vw,56px);margin:0 0 10px;letter-spacing:-.03em}.welcome p{color:#64748b;font-size:18px;margin:0}
+.chips{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:26px 0}.chip{text-align:left;border:1px solid #e5e7eb;background:#fff;border-radius:18px;padding:16px;font-size:16px;cursor:pointer}.chip:hover{border-color:#c7d2fe;background:#eef2ff}
+.msg{margin:18px 0;line-height:1.65;font-size:17px;white-space:pre-wrap;word-break:break-word}.me{display:flex;justify-content:flex-end}.me span{background:#eef2ff;border-radius:20px;padding:12px 16px;max-width:85%}.ai{display:flex;gap:12px}.ai .dot{flex:0 0 34px;width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#4f46e5,#06b6d4);color:#fff;display:grid;place-items:center;font-weight:900}
+.bar{position:fixed;left:0;right:0;bottom:0;background:linear-gradient(transparent,#fff 28%);padding:28px 16px 18px;z-index:20}.box{max-width:820px;margin:0 auto;display:flex;gap:10px;align-items:flex-end;background:#fff;border:1px solid #dbe2ea;border-radius:28px;padding:10px;box-shadow:0 12px 40px rgba(15,23,42,.12)}
+textarea{flex:1;border:0;outline:0;resize:none;font:inherit;font-size:17px;padding:10px;max-height:140px;min-width:0}.round{width:46px;height:46px;border-radius:50%;border:0;background:#f1f5f9;font-size:20px;cursor:pointer;flex:0 0 auto}.send{background:#111827;color:#fff}
+.voice{display:block;max-width:820px;margin:8px auto 0;text-align:right;color:#64748b;font-size:13px}
+.modal{position:fixed;inset:0;background:rgba(15,23,42,.55);display:none;place-items:center;z-index:50;padding:16px}.modal.open{display:grid}.card{background:#fff;border-radius:22px;padding:24px;max-width:420px;width:100%}.card h2{margin-top:0}.card input{width:100%;padding:13px;border:1px solid #dbe2ea;border-radius:12px;margin:7px 0;font-size:16px}.primary{width:100%;background:#4f46e5;color:#fff;border:0;border-radius:12px;padding:13px;font-weight:800;cursor:pointer;margin-top:8px}.link{background:none;border:0;color:#4f46e5;cursor:pointer;font-weight:700;padding:8px}.note{color:#64748b;font-size:14px;line-height:1.5}.share a{display:block;padding:13px;border:1px solid #e5e7eb;border-radius:14px;margin:9px 0;color:#111827;text-decoration:none;font-weight:700}
+@media(max-width:640px){.chips{grid-template-columns:1fr}.brand{font-size:17px}.btn{padding:8px 10px;font-size:13px}.welcome{padding-top:24px}.main{padding-bottom:160px}}
+</style></head><body>
+<header class="top"><div class="brand"><div class="logo">✦</div>Canop AI Agent</div>
+<div class="actions"><button class="btn" id="newBtn">＋ New Chat</button><button class="btn" id="shareBtn">↗ Share</button><button class="btn" id="accountBtn">Account</button></div></header>
+<main class="main"><section class="welcome" id="welcome"><h1>How can I help you today?</h1><p>Ask anything — cloud, DevOps, billing, writing, ideas.</p>
+<div class="chips">
+<button class="chip">☁️ Explain Kubernetes simply</button>
+<button class="chip">💰 How can I reduce cloud cost?</button>
+<button class="chip">✉️ Write a professional email</button>
+<button class="chip">😄 Tell me a joke</button>
+</div></section><section id="chat" aria-live="polite"></section></main>
+<div class="bar"><div class="box"><button class="round" id="micBtn" title="Voice input" aria-label="Voice input">🎤</button><textarea id="input" rows="1" placeholder="Message Canop AI Agent…"></textarea><button class="round send" id="sendBtn" title="Send" aria-label="Send">↑</button></div>
+<label class="voice"><input type="checkbox" id="voiceReply"> Voice reply</label></div>
+<div class="modal" id="accountModal"><div class="card"><h2 id="accTitle">Account</h2><div id="accBody"></div><button class="link" id="accClose">Close</button></div></div>
+<div class="modal" id="shareModal"><div class="card share"><h2>Share</h2><a id="wa" target="_blank" rel="noopener">💬 WhatsApp</a><a id="fb" target="_blank" rel="noopener">📘 Facebook</a><a href="https://www.instagram.com/" target="_blank" rel="noopener" id="ig">📷 Instagram (copies link)</a><button class="primary" id="copyBtn">Copy link</button><button class="link" id="shareClose">Close</button></div></div>
 <script>
-(function(){
-function clean(){
- var ws=document.getElementById('canops-workspace');if(!ws)return false;
- var main=ws.closest('main')||ws.parentNode;
- if(main){var seen=false;Array.prototype.slice.call(main.children).forEach(function(ch){if(ch===ws){seen=true;return;}if(seen)ch.remove();});}
- var h=ws.querySelector('h2');if(h)h.textContent='Canop Chatbot AI Agent';
- if(!document.getElementById('cx-suggest')){
-  var chat=document.getElementById('cx-chat');
-  if(chat){
-   var bar=document.createElement('div');bar.className='cx-suggest';bar.id='cx-suggest';
-   ['Explain Kubernetes simply','How can I reduce cloud cost?','Write a professional email','Tell me a joke'].forEach(function(q){
-    var b=document.createElement('button');b.type='button';b.textContent=q;
-    b.addEventListener('click',function(){var inp=document.getElementById('cx-chat-in');if(inp){inp.value=q;var send=document.getElementById('cx-chat-send');if(send)send.click();}});
-    bar.appendChild(b);
-   });
-   chat.parentNode.insertBefore(bar,chat);
-  }
- }
- return true;
-}
-var tries=0;var iv=setInterval(function(){tries++;clean();if(tries>80)clearInterval(iv);},250);
-})();
+var chat=document.getElementById('chat'),input=document.getElementById('input'),welcome=document.getElementById('welcome');
+var history=[];try{history=JSON.parse(localStorage.getItem('cx-clean-history')||'[]')}catch(e){}
+function esc(s){return String(s).replace(/[&<>]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;'}[c]})}
+function add(role,text){welcome.style.display='none';var d=document.createElement('div');d.className='msg '+(role==='me'?'me':'ai');d.innerHTML=role==='me'?'<span>'+esc(text)+'</span>':'<div class="dot">✦</div><div>'+esc(text)+'</div>';chat.appendChild(d);window.scrollTo(0,document.body.scrollHeight);return d}
+function save(){try{localStorage.setItem('cx-clean-history',JSON.stringify(history.slice(-30)))}catch(e){}}
+function speak(t){if(document.getElementById('voiceReply').checked&&window.speechSynthesis){speechSynthesis.cancel();speechSynthesis.speak(new SpeechSynthesisUtterance(t.slice(0,500)))}}
+function fallback(q){var s=q.toLowerCase();if(/joke/.test(s))return 'Why do cloud engineers love storms? Because every problem is just a passing cloud! ☁️';if(/kubernetes/.test(s))return 'Kubernetes is like a smart manager for containers: it starts them, restarts them if they fail, and adds more copies when traffic grows.';if(/cloud cost|reduce.*cost|billing/.test(s))return 'To reduce cloud cost: turn off idle resources, right-size instances, use reserved/committed discounts, set budgets and alerts, and review storage lifecycle rules weekly.';if(/email/.test(s))return 'Subject: Request for update\n\nDear Team,\n\nI hope you are well. Could you please share an update on this at your earliest convenience?\n\nThank you.\nBest regards';if(/^(hi|hello|hey)/.test(s))return 'Hello! How can I help you today?';return 'I could not reach the AI service just now. Please try again in a moment — or ask me about Kubernetes, cloud cost, email writing, or a joke.'}
+async function ask(q){q=(q||'').trim();if(!q)return;add('me',q);history.push({role:'user',content:q});input.value='';var wait=add('ai','Thinking…');var prompt='You are Canop AI Agent, a friendly helpful AI assistant. Answer clearly and concisely.\n'+history.slice(-8).map(function(m){return m.role+': '+m.content}).join('\n');var ans='';
+try{var ctl=new AbortController();setTimeout(function(){ctl.abort()},45000);var r=await fetch('https://text.pollinations.ai/'+encodeURIComponent(prompt)+'?model=openai',{signal:ctl.signal});if(r.ok)ans=(await r.text()).trim()}catch(e){}
+if(!ans||ans.length<2){try{var w=await fetch('https://en.wikipedia.org/api/rest_v1/page/summary/'+encodeURIComponent(q.replace(/^(what is|who is|explain)\s+/i,'')));if(w.ok){var j=await w.json();if(j.extract)ans=j.extract}}catch(e){}}
+if(!ans)ans=fallback(q);wait.querySelector('div:last-child').textContent=ans;history.push({role:'assistant',content:ans});save();speak(ans);window.scrollTo(0,document.body.scrollHeight)}
+document.getElementById('sendBtn').onclick=function(){ask(input.value)};
+input.addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();ask(input.value)}});
+document.querySelectorAll('.chip').forEach(function(c){c.onclick=function(){ask(c.textContent.replace(/^[^A-Za-z]+/,''))}});
+document.getElementById('newBtn').onclick=function(){chat.innerHTML='';history=[];save();welcome.style.display='';input.focus()};
+document.getElementById('micBtn').onclick=function(){var SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){add('ai','Voice input is not supported in this browser. Please type your message.');return}var rec=new SR();rec.lang='en-IN';rec.onresult=function(e){input.value=e.results[0][0].transcript;ask(input.value)};rec.onerror=function(){add('ai','I could not hear that. Please allow microphone access and try again.')};rec.start()};
+if(history.length){history.slice(-10).forEach(function(m){add(m.role==='user'?'me':'ai',m.content)})}
+var pageUrl=location.href.split('?')[0];document.getElementById('wa').href='https://wa.me/?text='+encodeURIComponent('Canop AI Agent '+pageUrl);document.getElementById('fb').href='https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(pageUrl);
+function copyLink(){if(navigator.clipboard)navigator.clipboard.writeText(pageUrl);document.getElementById('copyBtn').textContent='Link copied ✓'}
+document.getElementById('copyBtn').onclick=copyLink;document.getElementById('ig').onclick=copyLink;
+document.getElementById('shareBtn').onclick=function(){if(navigator.share){navigator.share({title:'Canop AI Agent',url:pageUrl}).catch(function(){document.getElementById('shareModal').classList.add('open')})}else document.getElementById('shareModal').classList.add('open')};
+document.getElementById('shareClose').onclick=function(){document.getElementById('shareModal').classList.remove('open')};
 </script>
-
 <script>
-/* Branding: Canop AI Agent only in visible UI. */
-(function(){
-function clean(){
- document.title='Canop Chatbot AI Agent';
- try{var walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);var nodes=[];while(walker.nextNode())nodes.push(walker.currentNode);
- nodes.forEach(function(n){if(n.nodeValue&&/ChatGPT|OpenAI/.test(n.nodeValue))n.nodeValue=n.nodeValue.replace(/ChatGPT/g,'Canop AI Agent').replace(/OpenAI API key/g,'AI API key').replace(/OpenAI key/g,'AI API key').replace(/OpenAI/g,'AI').replace(/full Canop AI Agent replies/g,'full AI replies').replace(/chat like Canop AI Agent/g,'chat with Canop AI Agent');});}catch(e){}
- document.querySelectorAll('option').forEach(function(o){if(/OpenAI|ChatGPT/.test(o.textContent))o.textContent=o.textContent.replace(/OpenAI \/ ChatGPT \(your API key\)/,'AI API key (optional)').replace(/ChatGPT/g,'Canop AI Agent').replace(/OpenAI/g,'AI');});
-}
-clean();setInterval(clean,1200);
-})();
-</script>
+var accModal=document.getElementById('accountModal'),accBody=document.getElementById('accBody'),accBtn=document.getElementById('accountBtn');
+function users(){try{return JSON.parse(localStorage.getItem('cx-clean-users')||'{}')}catch(e){return{}}}
+function saveUsers(u){localStorage.setItem('cx-clean-users',JSON.stringify(u))}
+async function hash(t){try{var b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,'0')}).join('')}catch(e){return btoa(t)}}
+function current(){return localStorage.getItem('cx-current-user')||''}
+function refreshAcc(){accBtn.textContent=current()?('👤 '+current()):'Account'}
+function showAccount(){accModal.classList.add('open');var u=current();
+if(u){accBody.innerHTML='<p class="note">Signed in as <b>'+esc(u)+'</b></p><button class="primary" id="logoutBtn">Log out</button>';document.getElementById('logoutBtn').onclick=function(){localStorage.removeItem('cx-current-user');refreshAcc();showAccount()};return}
+accBody.innerHTML='<input id="au" placeholder="Username"><input id="ae" placeholder="Email (for new account)"><input id="ap" type="password" placeholder="Password"><p class="note" id="am"></p><button class="primary" id="loginBtn">Login</button><button class="primary" id="signupBtn" style="background:#111827">Create account</button><p class="note">Forgot password? Create a new account with a new username, or use Account on another CANOPS page.</p>';
+document.getElementById('signupBtn').onclick=async function(){var name=document.getElementById('au').value.trim().toLowerCase(),em=document.getElementById('ae').value.trim(),pw=document.getElementById('ap').value;var m=document.getElementById('am');if(name.length<3||pw.length<8){m.textContent='Username 3+ characters, password 8+ characters.';return}var all=users();if(all[name]){m.textContent='Username already exists. Please login.';return}all[name]={email:em,hash:await hash(name+':'+pw)};saveUsers(all);localStorage.setItem('cx-current-user',name);refreshAcc();showAccount()};
+document.getElementById('loginBtn').onclick=async function(){var name=document.getElementById('au').value.trim().toLowerCase(),pw=document.getElementById('ap').value;var m=document.getElementById('am');var all=users();if(!all[name]||all[name].hash!==await hash(name+':'+pw)){m.textContent='Wrong username or password.';return}localStorage.setItem('cx-current-user',name);refreshAcc();showAccount()};}
+accBtn.onclick=showAccount;document.getElementById('accClose').onclick=function(){accModal.classList.remove('open')};refreshAcc();
+</script></body></html>
