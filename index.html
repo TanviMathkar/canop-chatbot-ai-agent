@@ -199,3 +199,45 @@ function init(){
 var tries=0;var iv=setInterval(function(){tries++;if(init()||tries>120)clearInterval(iv);},250);
 })();
 </script>
+
+<style>
+/* Clean ChatGPT-like chatbot UI */
+body{background:#f7f7f8!important;padding-bottom:96px}
+#canops-workspace{max-width:860px!important;background:#fff!important;color:#14213d!important;border:1px solid #e5e7eb!important;box-shadow:0 10px 36px rgba(0,0,0,.06)}
+#canops-workspace h2{color:#14213d!important;text-align:center}
+#canops-workspace .cx-sub{color:#64748b!important;text-align:center}
+#canops-workspace .cx-card{background:#fff!important;border:1px solid #e5e7eb!important;color:#14213d}
+#canops-workspace .cx-card b,#canops-workspace h3{color:#14213d!important}
+#canops-workspace label{color:#475569!important}
+#canops-workspace .cx-in{background:#fff!important;color:#14213d!important;border:1px solid #cbd5e1!important;border-radius:14px}
+#cx-chat{max-width:760px;margin:0 auto;min-height:220px;max-height:52vh;overflow:auto;padding:8px 2px}
+#cx-chat p{background:#f1f5f9;border-radius:16px;padding:12px 14px;margin:10px 0;line-height:1.6}
+#cx-ai-settings{max-width:760px;margin:12px auto}
+.cx-suggest{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:12px auto;max-width:760px}
+.cx-suggest button{border:1px solid #cbd5e1;background:#fff;border-radius:999px;padding:10px 14px;cursor:pointer;min-height:44px;font-size:14px}
+@media(max-width:640px){#canops-workspace{width:calc(100% - 16px)!important;padding:14px!important}#cx-chat{max-height:46vh}}
+</style>
+<script>
+(function(){
+function clean(){
+ var ws=document.getElementById('canops-workspace');if(!ws)return false;
+ var main=ws.closest('main')||ws.parentNode;
+ if(main){var seen=false;Array.prototype.slice.call(main.children).forEach(function(ch){if(ch===ws){seen=true;return;}if(seen)ch.remove();});}
+ var h=ws.querySelector('h2');if(h)h.textContent='Canop Chatbot AI Agent';
+ if(!document.getElementById('cx-suggest')){
+  var chat=document.getElementById('cx-chat');
+  if(chat){
+   var bar=document.createElement('div');bar.className='cx-suggest';bar.id='cx-suggest';
+   ['Explain Kubernetes simply','How can I reduce cloud cost?','Write a professional email','Tell me a joke'].forEach(function(q){
+    var b=document.createElement('button');b.type='button';b.textContent=q;
+    b.addEventListener('click',function(){var inp=document.getElementById('cx-chat-in');if(inp){inp.value=q;var send=document.getElementById('cx-chat-send');if(send)send.click();}});
+    bar.appendChild(b);
+   });
+   chat.parentNode.insertBefore(bar,chat);
+  }
+ }
+ return true;
+}
+var tries=0;var iv=setInterval(function(){tries++;clean();if(tries>80)clearInterval(iv);},250);
+})();
+</script>
