@@ -67,3 +67,20 @@ document.getElementById('signupBtn').onclick=async function(){var name=document.
 document.getElementById('loginBtn').onclick=async function(){var name=document.getElementById('au').value.trim().toLowerCase(),pw=document.getElementById('ap').value;var m=document.getElementById('am');var all=users();if(!all[name]||all[name].hash!==await hash(name+':'+pw)){m.textContent='Wrong username or password.';return}localStorage.setItem('cx-current-user',name);refreshAcc();showAccount()};}
 accBtn.onclick=showAccount;document.getElementById('accClose').onclick=function(){accModal.classList.remove('open')};refreshAcc();
 </script></body></html>
+
+<script>
+var convo=[];try{convo=JSON.parse(localStorage.getItem('cx-clean-history')||'[]')}catch(e){}
+function saveConvo(){try{localStorage.setItem('cx-clean-history',JSON.stringify(convo.slice(-30)))}catch(e){}}
+async function ask2(q){q=(q||'').trim();if(!q)return;add('me',q);convo.push({role:'user',content:q});input.value='';var wait=add('ai','Thinking…');var prompt='You are Canop AI Agent, a friendly helpful AI assistant. Answer clearly and concisely.\n'+convo.slice(-8).map(function(m){return m.role+': '+m.content}).join('\n');var ans='';try{var ctl=new AbortController();setTimeout(function(){ctl.abort()},45000);var r=await fetch('https://text.pollinations.ai/'+encodeURIComponent(prompt)+'?model=openai',{signal:ctl.signal});if(r.ok)ans=(await r.text()).trim()}catch(e){}if(!ans)ans=fallback(q);wait.querySelector('div:last-child').textContent=ans;convo.push({role:'assistant',content:ans});saveConvo();speak(ans);window.scrollTo(0,document.body.scrollHeight)}
+document.getElementById('sendBtn').onclick=function(){ask2(input.value)};
+document.querySelectorAll('.chip').forEach(function(c){c.onclick=function(){ask2(c.textContent.replace(/^[^A-Za-z]+/,''))}});
+document.getElementById('newBtn').onclick=function(){chat.innerHTML='';convo=[];saveConvo();welcome.style.display='';input.focus()};
+input.addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();e.stopImmediatePropagation();ask2(input.value)}},true);
+</script>
+<script>
+var pUrl=location.href.split('?')[0];document.getElementById('wa').href='https://wa.me/?text='+encodeURIComponent('Canop AI Agent '+pUrl);document.getElementById('fb').href='https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(pUrl);
+function cp(){if(navigator.clipboard)navigator.clipboard.writeText(pUrl);document.getElementById('copyBtn').textContent='Link copied ✓'}
+document.getElementById('copyBtn').onclick=cp;document.getElementById('ig').onclick=cp;
+document.getElementById('shareBtn').onclick=function(){if(navigator.share){navigator.share({title:'Canop AI Agent',url:pUrl}).catch(function(){document.getElementById('shareModal').classList.add('open')})}else document.getElementById('shareModal').classList.add('open')};
+document.getElementById('shareClose').onclick=function(){document.getElementById('shareModal').classList.remove('open')};
+</script>
